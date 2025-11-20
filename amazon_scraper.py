@@ -16,7 +16,7 @@ NAV_TIMEOUT = 60000
 SWATCH_CLICK_WAIT = 1.0
 ITEM_DELAY = 1.0
 BATCH_SAVE_EVERY = 20
-MAX_OTHER_SELLERS = 5
+MAX_OTHER_SELLERS = None
 
 # Characters to strip from scraped labels (RTL marks, NBSP, etc.)
 INVISIBLE_CHAR_MAP = dict.fromkeys(map(ord, [
@@ -267,139 +267,288 @@ def parse_ingredients(page):
 
 
 def parse_other_sellers(context, page):
-    link = page.query_selector("#aod-ingress-link")
-    if not link:
+    link_el = page.query_selector("#aod-ingress-link")
+    if not link_el:
         return []
 
-    href = link.get_attribute("href")
+    href = link_el.get_attribute("href")
     if not href:
         return []
 
-    def extract_offer_list(root_nodes):
-        def first_text(node, selectors):
-            for sel in selectors:
-                try:
-                    el = node.query_selector(sel)
-                except Exception:
-                    el = None
-                if not el:
-                    continue
-                txt = inner_text_or_none(el)
-                if txt:
-                    return txt
+    def first_text(node, selectors):
+        for sel in selectors:
+            try:
+                el = node.query_selector(sel)
+            except Exception:
+                el = None
+            if not el:
+                continue
+            txt = inner_text_or_none(el)
+            if txt:
+                return txt
+        return None
+
+    def combine_price(node):
+        price = first_text(node, [
+            ".aod-price .a-offscreen",
+            ".a-price .a-offscreen",
+            "[id^='aod-price'] .aok-offscreen",
+            "[id^='aod-offer-price'] .aok-offscreen",
+        ])
+        if price:
+            return price
+
+        price_container = node.query_selector(".a-price")
+        if not price_container:
             return None
 
-        data = []
-        for idx, node in enumerate(root_nodes or []):
-            if idx >= MAX_OTHER_SELLERS:
-                break
+        symbol = inner_text_or_none(price_container.query_selector(".a-price-symbol")) or "$"
+        whole = inner_text_or_none(price_container.query_selector(".a-price-whole"))
+        fraction = inner_text_or_none(price_container.query_selector(".a-price-fraction")) or "00"
+        if not whole:
+            return None
+        whole_digits = "".join(ch for ch in whole if ch.isdigit())
+        fraction_digits = "".join(ch for ch in fraction if ch.isdigit()) or "00"
+        combined = f"{symbol}{whole_digits}.{fraction_digits}"
+        return combined
 
-            price = first_text(node, [
-                ".aod-price .a-offscreen",
-                ".a-price .a-offscreen",
-                "[id^='aod-price'] .aok-offscreen",
-                "[id='aod-price'] .aok-offscreen",
-                ".olpOfferPrice",
-                ".a-section.a-spacing-none span.aok-offscreen",
-            ])
+    def extract_offers(nodes):
+        items = []
+        for node in nodes or []:
+            if not node.query_selector("input[name='submit.addToCart']"):
+                continue
+
+            price = combine_price(node)
             price_per_unit = first_text(node, [
                 ".centralizedApexPricePerUnitCSS span[aria-hidden='true']",
-                ".aod-price-per-unit span[aria-hidden='true']",
                 ".centralizedApexPricePerUnitCSS span.aok-offscreen",
-                ".a-section.aok-relative span[aria-hidden='true']",
+                ".aod-price-per-unit span",
                 ".a-size-mini.a-color-base",
-            ])
-            savings = first_text(node, [
-                ".centralizedApexPriceSavingsPercentageMargin",
-                ".a-color-price",
             ])
             delivery = first_text(node, [
                 ".aod-delivery-promise span",
                 ".a-row.aod-fulfillment-text",
                 "#mir-layout-DELIVERY_BLOCK span",
             ])
-
-            ships = first_text(node, [
+            ships_from = first_text(node, [
                 ".aod-ship-from-row span.a-color-base",
                 "div[id*='shipsFrom'] span.a-size-small.a-color-base",
+                "div[id*='shipsFrom'] span.a-color-base",
             ])
-
             sold_by = first_text(node, [
                 ".aod-offer-soldBy a",
                 ".aod-offer-soldBy span.a-color-base",
                 "div[id*='soldBy'] a",
                 "div[id*='soldBy'] span",
             ])
-
-            rating = first_text(node, [
-                "#aod-offer-seller-rating .a-icon-alt",
+            seller_rating = first_text(node, [
                 ".aod-offer-seller-rating .a-icon-alt",
-                ".a-icon-star-mini .a-icon-alt",
+                "#aod-offer-seller-rating .a-icon-alt",
+                "div[id*='seller-rating'] .a-icon-alt",
             ])
-            rating_count = first_text(node, [
-                "#aod-offer-seller-rating span.a-color-base",
+            seller_rating_count = first_text(node, [
                 ".aod-offer-seller-rating span.a-color-base",
-                ".aod-offer-seller-rating-count-class + span",
+                "#aod-offer-seller-rating span.a-color-base",
+                "div[id*='seller-rating'] span.a-color-base",
             ])
 
-            data.append({
+            data = {
                 "price": clean_text(price),
                 "price_per_unit": clean_text(price_per_unit),
-                "savings": clean_text(savings),
                 "delivery": clean_text(delivery),
-                "ships_from": clean_text(ships),
+                "ships_from": clean_text(ships_from),
                 "sold_by": clean_text(sold_by),
-                "seller_rating": clean_text(rating),
-                "seller_rating_count": clean_text(rating_count),
-            })
-        return data
+                "seller_rating": clean_text(seller_rating),
+                "seller_rating_count": clean_text(seller_rating_count),
+            }
+            if any(value for value in data.values()):
+                items.append(data)
+        return items
 
-    offers = []
     popup = None
-    def gather_offer_nodes(root):
-        def filter_nodes(nodes):
-            filtered = []
-            for n in nodes or []:
-                cls = (n.get_attribute("class") or "").split()
-                if (
-                    "aod-information-block" in cls
-                    or "aod-offer" in cls
-                    or "olpOffer" in cls
-                ):
-                    filtered.append(n)
-            return filtered
-
-        selectors = [
-            "div#all-offers-display div.aod-offer",
-            "div#aod-offer-list div.aod-offer",
-            "div[id='aod-offer'].aod-information-block",
-            "div.aod-information-block",
-            "div[id^='aod-offer']",
-        ]
-        for sel in selectors:
-            try:
-                nodes = root.query_selector_all(sel)
-            except Exception:
-                nodes = []
-            nodes = filter_nodes(nodes)
-            if nodes:
-                return nodes
-        return []
-
+    offers = []
     try:
-        url = urljoin("https://www.amazon.com", href)
         popup = context.new_page()
+        url = urljoin("https://www.amazon.com", href)
         popup.goto(url, timeout=NAV_TIMEOUT, wait_until="domcontentloaded")
-
         try:
-            popup.wait_for_selector("div.aod-offer, div#aod-offer-list div.aod-offer", timeout=15000)
+            popup.wait_for_load_state("networkidle", timeout=10000)
         except PLTimeout:
             pass
 
-        offer_nodes = gather_offer_nodes(popup)
-        if not offer_nodes:
-            offer_nodes = popup.query_selector_all("div.olpOffer")
-        offers = extract_offer_list(offer_nodes)
+        offer_root = popup
+        frame = None
+        try:
+            popup.wait_for_selector("iframe#all-offers-display-iframe", timeout=5000)
+        except PLTimeout:
+            pass
+        try:
+            frame_el = popup.query_selector("iframe#all-offers-display-iframe")
+            if frame_el:
+                for _ in range(10):
+                    frame = frame_el.content_frame()
+                    if frame:
+                        break
+                    popup.wait_for_timeout(300)
+        except Exception:
+            frame = None
+        if frame:
+            offer_root = frame
+
+        container = None
+        selectors = [
+            "div#aod-offer-list",
+            "div#all-offers-display-rows",
+            "div#all-offers-display",
+        ]
+        for sel in selectors:
+            try:
+                offer_root.wait_for_selector(sel, timeout=10000)
+            except PLTimeout:
+                continue
+            container = offer_root.query_selector(sel)
+            if container:
+                break
+        if not container:
+            return []
+
+        load_more_selectors = [
+            "#aod-load-more a",
+            "#aod-load-more button",
+            ".aod-load-more-btn-container a",
+            ".aod-load-more-btn-container button",
+            "a#all-offers-display-see-more",
+        ]
+
+        def wait_for_new_offer_nodes(prev_count):
+            """Wait until the rendered offer blocks grows beyond prev_count."""
+            try:
+                offer_root.wait_for_function(
+                    """
+                    (prev) => {
+                        const container = document.querySelector("#aod-offer-list, #all-offers-display-rows, #all-offers-display");
+                        if (!container) {
+                            return false;
+                        }
+                        const count = container.querySelectorAll("div.aod-offer, div.aod-information-block").length;
+                        return count > prev;
+                    }
+                    """,
+                    arg=prev_count,
+                    timeout=5000,
+                )
+            except PLTimeout:
+                pass
+
+        def scroll_offer_container():
+            """
+            Scroll whichever surface actually controls offer loading.
+            Returns True if any scroll attempt was issued.
+            """
+            scrolled = False
+            try:
+                scrolled = container.evaluate(
+                    """
+                    node => {
+                        if (!node) return false;
+                        const maxScroll = node.scrollHeight - node.clientHeight;
+                        if (maxScroll <= 0) {
+                            return false;
+                        }
+                        const next = Math.min(maxScroll, node.scrollTop + node.clientHeight);
+                        node.scrollTop = next;
+                        if (next + 5 >= maxScroll) {
+                            node.scrollTop = node.scrollHeight;
+                        }
+                        return true;
+                    }
+                    """
+                ) or False
+            except Exception:
+                scrolled = False
+
+            if not scrolled:
+                try:
+                    offer_root.evaluate("() => window.scrollBy(0, window.innerHeight || 600)")
+                    scrolled = True
+                except Exception:
+                    pass
+
+            if not scrolled:
+                try:
+                    nodes = container.query_selector_all("div.aod-offer, div.aod-information-block")
+                    if nodes:
+                        nodes[-1].scroll_into_view_if_needed()
+                        scrolled = True
+                except Exception:
+                    pass
+
+            return scrolled
+
+        try:
+            offer_root.wait_for_selector("div.aod-offer, div.aod-information-block", timeout=20000)
+        except PLTimeout:
+            pass
+
+        popup.wait_for_timeout(800)
+        last_height = -1
+        last_count = -1
+        stable_rounds = 0
+        iterations = 0
+
+        while iterations < 80 and stable_rounds < 3:
+            prev_count = last_count if last_count >= 0 else 0
+            scrolled = scroll_offer_container()
+            if scrolled:
+                wait_for_new_offer_nodes(prev_count)
+            popup.wait_for_timeout(600)
+
+            try:
+                height = container.evaluate("node => node.scrollHeight")
+            except Exception:
+                height = last_height
+            current_nodes = container.query_selector_all("div.aod-offer, div.aod-information-block")
+            count = len(current_nodes)
+
+            load_more_btn = None
+            for sel in load_more_selectors:
+                candidate = offer_root.query_selector(sel)
+                if candidate:
+                    load_more_btn = candidate
+                    break
+
+            load_more_visible = False
+            if load_more_btn:
+                try:
+                    load_more_visible = load_more_btn.is_visible()
+                except Exception:
+                    load_more_visible = True
+
+            if load_more_btn and load_more_visible:
+                try:
+                    load_more_btn.scroll_into_view_if_needed()
+                except Exception:
+                    pass
+                try:
+                    load_more_btn.click()
+                    wait_for_new_offer_nodes(count)
+                    popup.wait_for_timeout(1200)
+                except Exception:
+                    pass
+
+            if not scrolled and not (load_more_btn and load_more_visible) and height == last_height and count == last_count:
+                stable_rounds += 1
+            else:
+                stable_rounds = 0
+
+            last_height = height
+            last_count = count
+            iterations += 1
+
+        offer_nodes = container.query_selector_all("div.aod-offer, div.aod-information-block")
+        if MAX_OTHER_SELLERS:
+            offer_nodes = offer_nodes[:MAX_OTHER_SELLERS]
+        offers = extract_offers(offer_nodes)
     except Exception:
         offers = []
     finally:
@@ -408,30 +557,6 @@ def parse_other_sellers(context, page):
                 popup.close()
             except Exception:
                 pass
-
-    if offers:
-        return offers
-
-    # Fallback: open the inline overlay on the same page if the separate page failed.
-    try:
-        if page.query_selector("#dynamic-aod-ingress-box"):
-            if not page.query_selector("div#all-offers-display"):
-                page.click("#aod-ingress-link", force=True)
-                try:
-                    page.wait_for_selector("div#all-offers-display div.aod-offer", timeout=15000)
-                except PLTimeout:
-                    pass
-            overlay_nodes = gather_offer_nodes(page)
-            offers = extract_offer_list(overlay_nodes)
-
-            close_btn = page.query_selector("button#aod-close")
-            if close_btn:
-                try:
-                    close_btn.click(force=True)
-                except Exception:
-                    pass
-    except Exception:
-        pass
 
     return offers
 
