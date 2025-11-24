@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright, TimeoutError as PLTimeout
 
 # ---- CONFIG ----
 BASE_PRODUCTS_DIR = "products"
-OUTPUT_DIR = "all_products"
+OUTPUT_DIR = "all_products_1"
 HEADLESS = False
 CHICAGO_ZIP = "60601"
 NAV_TIMEOUT = 60000
@@ -267,6 +267,7 @@ def parse_ingredients(page):
 
 
 def parse_other_sellers(context, page):
+    # 1. Open the AOD popup via ingress link
     link_el = page.query_selector("#aod-ingress-link")
     if not link_el:
         return []
@@ -309,13 +310,33 @@ def parse_other_sellers(context, page):
             return None
         whole_digits = "".join(ch for ch in whole if ch.isdigit())
         fraction_digits = "".join(ch for ch in fraction if ch.isdigit()) or "00"
-        combined = f"{symbol}{whole_digits}.{fraction_digits}"
-        return combined
+        return f"{symbol}{whole_digits}.{fraction_digits}"
 
-    def extract_offers(nodes):
+    def get_offer_identifier(node):
+        try:
+            form = node.query_selector("form.AodAddToCart")
+            if not form:
+                return None
+            trigger = form.query_selector("[data-aod-atc-action]")
+            if not trigger:
+                return None
+            payload = trigger.get_attribute("data-aod-atc-action")
+            if not payload:
+                return None
+            data = json.loads(payload)
+            return data.get("offerIndex") or data.get("oid")
+        except Exception:
+            return None
+
+    def extract_offers(nodes, processed_ids):
         items = []
         for node in nodes or []:
-            if not node.query_selector("input[name='submit.addToCart']"):
+            atc = node.query_selector("input[name='submit.addToCart']")
+            if not atc:
+                continue
+
+            offer_key = get_offer_identifier(node)
+            if offer_key and offer_key in processed_ids:
                 continue
 
             price = combine_price(node)
@@ -362,6 +383,8 @@ def parse_other_sellers(context, page):
                 "seller_rating_count": clean_text(seller_rating_count),
             }
             if any(value for value in data.values()):
+                if offer_key:
+                    processed_ids.add(offer_key)
                 items.append(data)
         return items
 
@@ -369,8 +392,7 @@ def parse_other_sellers(context, page):
     offers = []
     try:
         popup = context.new_page()
-        url = urljoin("https://www.amazon.com", href)
-        popup.goto(url, timeout=NAV_TIMEOUT, wait_until="domcontentloaded")
+        popup.goto(urljoin("https://www.amazon.com", href), timeout=NAV_TIMEOUT, wait_until="domcontentloaded")
         try:
             popup.wait_for_load_state("networkidle", timeout=10000)
         except PLTimeout:
@@ -395,12 +417,12 @@ def parse_other_sellers(context, page):
         if frame:
             offer_root = frame
 
-        container = None
         selectors = [
             "div#aod-offer-list",
             "div#all-offers-display-rows",
-            "div#all-offers-display",
+            "div#all-offers-display"
         ]
+        container = None
         for sel in selectors:
             try:
                 offer_root.wait_for_selector(sel, timeout=10000)
@@ -409,8 +431,17 @@ def parse_other_sellers(context, page):
             container = offer_root.query_selector(sel)
             if container:
                 break
+
         if not container:
             return []
+
+        scroll_executor = frame if frame else popup
+
+        # 2. Scroll inside the offer list container using the provided loop
+        last_scroll = 0
+        stable_rounds = 0
+        stagnant_rounds = 0
+        last_count = 0
 
         load_more_selectors = [
             "#aod-load-more a",
@@ -420,135 +451,101 @@ def parse_other_sellers(context, page):
             "a#all-offers-display-see-more",
         ]
 
-        def wait_for_new_offer_nodes(prev_count):
-            """Wait until the rendered offer blocks grows beyond prev_count."""
+        def click_visible_button(btn):
             try:
-                offer_root.wait_for_function(
-                    """
-                    (prev) => {
-                        const container = document.querySelector("#aod-offer-list, #all-offers-display-rows, #all-offers-display");
-                        if (!container) {
-                            return false;
-                        }
-                        const count = container.querySelectorAll("div.aod-offer, div.aod-information-block").length;
-                        return count > prev;
-                    }
-                    """,
-                    arg=prev_count,
-                    timeout=5000,
-                )
-            except PLTimeout:
-                pass
-
-        def scroll_offer_container():
-            """
-            Scroll whichever surface actually controls offer loading.
-            Returns True if any scroll attempt was issued.
-            """
-            scrolled = False
-            try:
-                scrolled = container.evaluate(
-                    """
-                    node => {
-                        if (!node) return false;
-                        const maxScroll = node.scrollHeight - node.clientHeight;
-                        if (maxScroll <= 0) {
-                            return false;
-                        }
-                        const next = Math.min(maxScroll, node.scrollTop + node.clientHeight);
-                        node.scrollTop = next;
-                        if (next + 5 >= maxScroll) {
-                            node.scrollTop = node.scrollHeight;
-                        }
-                        return true;
-                    }
-                    """
-                ) or False
+                if btn and not btn.is_visible():
+                    return False
             except Exception:
-                scrolled = False
+                pass
+            try:
+                btn.scroll_into_view_if_needed()
+            except Exception:
+                pass
+            try:
+                btn.click()
+                time.sleep(1.0)
+                return True
+            except Exception:
+                return False
 
-            if not scrolled:
-                try:
-                    offer_root.evaluate("() => window.scrollBy(0, window.innerHeight || 600)")
-                    scrolled = True
-                except Exception:
-                    pass
-
-            if not scrolled:
-                try:
-                    nodes = container.query_selector_all("div.aod-offer, div.aod-information-block")
-                    if nodes:
-                        nodes[-1].scroll_into_view_if_needed()
-                        scrolled = True
-                except Exception:
-                    pass
-
-            return scrolled
+        def exhaust_load_more(max_attempts=20):
+            """Keep clicking load-more buttons until none remain or attempts exhausted."""
+            clicked_any = False
+            attempts = 0
+            while attempts < max_attempts:
+                attempts += 1
+                target = None
+                for sel in load_more_selectors:
+                    try:
+                        buttons = offer_root.query_selector_all(sel) or []
+                    except Exception:
+                        buttons = []
+                    for btn in buttons:
+                        if click_visible_button(btn):
+                            clicked_any = True
+                            target = btn
+                            break
+                    if target:
+                        break
+                if not target:
+                    break
+            return clicked_any
 
         try:
-            offer_root.wait_for_selector("div.aod-offer, div.aod-information-block", timeout=20000)
-        except PLTimeout:
-            pass
+            exhaust_load_more()
+            while True:
+                scroll_executor.evaluate("arguments[0].scrollTop = arguments[0].scrollHeight", container)
+                time.sleep(1.2)
 
-        popup.wait_for_timeout(800)
-        last_height = -1
-        last_count = -1
-        stable_rounds = 0
-        iterations = 0
+                if exhaust_load_more():
+                    stable_rounds = 0
+                    stagnant_rounds = 0
+                    continue
 
-        while iterations < 80 and stable_rounds < 3:
-            prev_count = last_count if last_count >= 0 else 0
-            scrolled = scroll_offer_container()
-            if scrolled:
-                wait_for_new_offer_nodes(prev_count)
-            popup.wait_for_timeout(600)
+                new_scroll = scroll_executor.evaluate("arguments[0].scrollTop", container)
 
-            try:
-                height = container.evaluate("node => node.scrollHeight")
-            except Exception:
-                height = last_height
-            current_nodes = container.query_selector_all("div.aod-offer, div.aod-information-block")
-            count = len(current_nodes)
+                if new_scroll == last_scroll:
+                    stable_rounds += 1
+                else:
+                    stable_rounds = 0
 
-            load_more_btn = None
-            for sel in load_more_selectors:
-                candidate = offer_root.query_selector(sel)
-                if candidate:
-                    load_more_btn = candidate
+                last_scroll = new_scroll
+
+                if stable_rounds >= 3:
+                    if exhaust_load_more():
+                        stable_rounds = 0
+                        stagnant_rounds = 0
+                        continue
                     break
 
-            load_more_visible = False
-            if load_more_btn:
-                try:
-                    load_more_visible = load_more_btn.is_visible()
-                except Exception:
-                    load_more_visible = True
+                offer_nodes = container.query_selector_all("div.aod-offer, div.aod-information-block, div[id^='aod-offer']")
+                current_count = len(offer_nodes)
+                if current_count == last_count:
+                    stagnant_rounds += 1
+                else:
+                    stagnant_rounds = 0
 
-            if load_more_btn and load_more_visible:
-                try:
-                    load_more_btn.scroll_into_view_if_needed()
-                except Exception:
-                    pass
-                try:
-                    load_more_btn.click()
-                    wait_for_new_offer_nodes(count)
-                    popup.wait_for_timeout(1200)
-                except Exception:
-                    pass
+                last_count = current_count
 
-            if not scrolled and not (load_more_btn and load_more_visible) and height == last_height and count == last_count:
-                stable_rounds += 1
-            else:
-                stable_rounds = 0
+                if stagnant_rounds >= 3:
+                    if exhaust_load_more():
+                        stable_rounds = 0
+                        stagnant_rounds = 0
+                        continue
+                    break
+        except Exception:
+            pass
+        # After scrolling loop, keep draining any remaining load-more controls that may appear late.
+        while exhaust_load_more():
+            scroll_executor.evaluate("arguments[0].scrollTop = arguments[0].scrollHeight", container)
+            time.sleep(1.0)
 
-            last_height = height
-            last_count = count
-            iterations += 1
-
-        offer_nodes = container.query_selector_all("div.aod-offer, div.aod-information-block")
+        # 3. Extract seller nodes after scrolling completes
+        offer_nodes = container.query_selector_all("div.aod-offer, div.aod-information-block, div[id^='aod-offer']")
         if MAX_OTHER_SELLERS:
             offer_nodes = offer_nodes[:MAX_OTHER_SELLERS]
-        offers = extract_offers(offer_nodes)
+        processed_ids = set()
+        offers = extract_offers(offer_nodes, processed_ids)
     except Exception:
         offers = []
     finally:
