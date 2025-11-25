@@ -884,78 +884,84 @@ def collect_variants_for_product(context, page, base_meta):
     ensure_full_variant_root(page)
     reveal_all_swatches(page)
 
-    # 🔍 Extract backend metadata
+    # Backend metadata for coverage
     pd = get_parent_data(page)
-    parent_asin = pd["parent_asin"]
-    backend_variants = set(pd["variation_map"].keys())
+    parent_asin = pd.get("parent_asin")
+    backend_variants = set(pd.get("variation_map", {}).keys())
 
     if parent_asin:
         base_meta["parent_asin"] = parent_asin
 
-    if backend_variants:
-        print(f"📦 Backend variants detected: {len(backend_variants)}")
-
     swatch_groups = get_variant_swatches(page)
+    group_names = [g["name"] for g in swatch_groups]
+
     results = []
     seen_asins = set()
-    group_names = [g["name"] for g in swatch_groups]
 
     def recurse(idx, selection):
         if idx >= len(group_names):
             capture_variant_payload(context, page, base_meta, selection, seen_asins, results)
             return
 
-        group = next((g for g in get_variant_swatches(page) if g["name"] == group_names[idx]), None)
+        current_name = group_names[idx]
+        group = next((g for g in swatch_groups if g["name"] == current_name), None)
         if not group:
+            recurse(idx + 1, selection)
             return
 
         for opt in group["options"]:
             if not opt.get("available"):
                 continue
+
+            old_asin = get_current_asin(page)
+
             if click_variant(page, opt["button"]):
-                page.wait_for_timeout(1200)
-                selection[group["name"]] = opt.get("label")
+                # intelligent ASIN wait
+                for _ in range(20):  # up to ~4 sec
+                    time.sleep(0.2)
+                    new_asin = get_current_asin(page)
+                    if new_asin and new_asin != old_asin:
+                        break
+
+                selection[current_name] = opt.get("label")
+
                 capture_variant_payload(context, page, base_meta, selection, seen_asins, results)
+                recurse(idx + 1, selection)
 
-        selection.pop(group["name"], None)
+        selection.pop(current_name, None)
 
-    # 🧠 UI extraction first
-    if group_names:
-        recurse(0, {})
-    else:
-        capture_variant_payload(context, page, base_meta, {}, seen_asins, results)
+    # UI first
+    recurse(0, {})
 
-    # 🚀 Fetch missing backend ASIN variants
+    # Missing variants fallback
     missing = backend_variants - seen_asins
     if missing:
-        print(f"⚠️ Fetching missing variants: {len(missing)}")
-
+        print(f"⚠ Missing backend variants: {len(missing)}")
     for asin in missing:
         try:
-            page.goto(f"https://www.amazon.com/dp/{asin}", wait_until="domcontentloaded", timeout=25000)
+            page.goto(f"https://www.amazon.com/dp/{asin}", timeout=25000)
             page.wait_for_load_state("networkidle")
             capture_variant_payload(context, page, base_meta, {}, seen_asins, results)
         except Exception:
             continue
 
-    # 🧹 Ensure unique ASINs only
-    final_results = []
-    unique_set = set()
-    for item in results:
-        asin = item.get("asin")
-        if asin and asin not in unique_set:
-            unique_set.add(asin)
-            final_results.append(item)
+    # de-duplicate
+    final = []
+    seen = set()
+    for r in results:
+        a = r.get("asin")
+        if a and a not in seen:
+            seen.add(a)
+            final.append(r)
 
-    # 🏷 Clean grouping meta
     if parent_asin:
-        for item in final_results:
+        for item in final:
             item["variant_family_id"] = f"parent_{parent_asin}"
             if "title" in item and item["title"]:
                 item["variant_group_name"] = item["title"].split(",")[0]
 
-    print(f"✔ Final unique variants: {len(final_results)}")
-    return final_results
+    print(f"✔ Final variants extracted: {len(final)}")
+    return final
 
 # ================================
 # SCRAPE each Amazon product
