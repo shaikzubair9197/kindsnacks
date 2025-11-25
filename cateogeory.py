@@ -50,10 +50,6 @@ def load_all_products(page, category_url):
 
     return list(product_urls)
 
-
-# -----------------------------------------------------------
-# 2) EXTRACT AMAZON LINK
-# -----------------------------------------------------------
 def extract_amazon(page, product_url):
 
     try:
@@ -61,34 +57,71 @@ def extract_amazon(page, product_url):
         page.wait_for_load_state("load")
         time.sleep(2)
 
-        wtb = page.query_selector(".ps-widget")
-        if not wtb:
-            return None
+        # ========== Extract Title ==========
+        title_elem = page.query_selector("h1.pdp-hero__product-name")
+        title = title_elem.inner_text().strip() if title_elem else None
 
-        wtb.click()
+        # ========== Extract Image ==========
+        img_elem = page.query_selector("img.pdp-hero-slide__image")
+        img_url = img_elem.get_attribute("src") if img_elem else None
+
+        # ========== Open Where To Buy widget ==========
+        wtb_btn = page.wait_for_selector(".ps-widget", timeout=10000)
+        wtb_btn.click(force=True)
         time.sleep(3)
 
-        amazon_block = page.query_selector(
-            'div.ps-online-seller-details-wrapper[data-retailer="Amazon.com"]'
+        # ========== Switch to FIND NEARBY tab (force click) ==========
+        nearby_tab = page.query_selector("h2.ps-local-heading")
+        if nearby_tab:
+            try:
+                nearby_tab.click(force=True)
+                time.sleep(2)
+            except:
+                print("⚠ Couldn't click tab normally — using JS")
+                page.evaluate("el => el.click()", nearby_tab)
+                time.sleep(2)
+
+        # ========== Fill LOCATION ==========
+        loc_input = page.wait_for_selector("input.ps-map-location-textbox", timeout=10000)
+        loc_input.fill("60601")
+        time.sleep(1)
+
+        search_btn = page.query_selector("span.ps-map-location-button")
+        if search_btn:
+            search_btn.click(force=True)
+            time.sleep(4)
+
+        # ========== Amazon Block ==========
+        amazon_block = page.wait_for_selector(
+            'div.ps-online-seller-details-wrapper[data-retailer="Amazon.com"]',
+            timeout=10000
         )
-        if not amazon_block:
-            return None
 
         buy_btn = amazon_block.query_selector("button.ps-online-buy-button")
         if not buy_btn:
-            return None
+            print("⚠ Amazon button not found")
+            return {"title": title, "image": img_url, "amazon": None}
 
         with page.expect_popup() as popup_info:
-            buy_btn.click()
+            buy_btn.click(force=True)
 
         popup = popup_info.value
-        final = popup.url
+        final_url = popup.url
         popup.close()
 
-        return final
+        return {
+            "title": title,
+            "image": img_url,
+            "amazon": final_url
+        }
 
-    except:
-        return None
+    except Exception as e:
+        print(f"⚠ Popup extract failed: {e}")
+        return {
+            "title": title if "title" in locals() else None,
+            "image": img_url if "img_url" in locals() else None,
+            "amazon": None
+        }
 
 
 # -----------------------------------------------------------
@@ -101,7 +134,7 @@ def scrape_category(page, category_name, category_url):
     print("==============================\n")
 
     # Create folder for this category
-    folder = Path(f"products/{category_name.replace(' ', '_')}")
+    folder = Path(f"kind_products/{category_name.replace(' ', '_')}")
     folder.mkdir(parents=True, exist_ok=True)
 
     # STEP 1 – Get product links
