@@ -1,0 +1,26 @@
+[
+  {
+    "product_url": "https://www.kindsnacks.com/products/soft-baked-squares/chocolate-almond-flour-brownie",
+    "amazon_link": {
+      "title": "Chocolate Almond Flour Brownie",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/164dac985ebe36b8967785d312a68189e0725583.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/soft-baked-squares/salted-caramel-almond-flour-blondie",
+    "amazon_link": {
+      "title": "Salted Caramel Almond Flour Blondie",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/60b360bc4667fe0fdc39066506303e35aa46f50b.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/soft-baked-squares/peanut-butter-almond-flour-blondie",
+    "amazon_link": {
+      "title": "Peanut Butter Almond Flour Blondie",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/fcdfa60d0087d7b732de5f0742292bce4629389d.jpg",
+      "amazon": null
+    }
+  }
+]

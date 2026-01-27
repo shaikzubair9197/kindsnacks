@@ -1,0 +1,18 @@
+[
+  {
+    "product_url": "https://www.kindsnacks.com/products/protein/dark-chocolate-nut",
+    "amazon_link": {
+      "title": "Dark Chocolate Nut",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/c6078d127f520a775463ada3f8cd71acf9ecb6e2.jpg",
+      "amazon": "https://redir.pricespider.com/redirect/?cid=62d6c4986d2448000d8beb1c&iid=20e10004-99c4-4b36-b822-a2bcf6a4fa09&v=2.13.15&pmid=149203866&price=17.47&stockStatus=1&widgetType=lightbox&t=12216&postalCode=60601&n=0&tidp=_ga&tid=GA1.1.445216473.1764066399&_=1764067400122"
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/protein/crunchy-peanut-butter",
+    "amazon_link": {
+      "title": "Crunchy Peanut Butter",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/dafbee47b04dc4e9753065f33a9d57774d8f2a4e.jpg",
+      "amazon": null
+    }
+  }
+]

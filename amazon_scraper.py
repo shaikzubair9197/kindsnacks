@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright, TimeoutError as PLTimeout
 
 # ---- CONFIG ----
 BASE_PRODUCTS_DIR = "products"
-OUTPUT_DIR = "all_products_1"
+OUTPUT_DIR = "all_products_2"
 HEADLESS = False
 CHICAGO_ZIP = "60601"
 NAV_TIMEOUT = 60000
@@ -26,6 +26,24 @@ INVISIBLE_CHAR_MAP = dict.fromkeys(map(ord, [
     "\xa0",    # non-breaking space
 ]), None)
 
+import re
+
+def extract_product_family_from_url(url: str):
+    if not url:
+        return None
+    try:
+        parts = urlparse(url).path.split("/")
+        idx = parts.index("products") + 1
+        family = parts[idx].replace("-", " ").title()
+        return family
+    except:
+        return None
+
+
+def make_family_id(category: str, family: str):
+    base = (category + "_" + family).lower()
+    base = re.sub(r"[^a-z0-9]+", "_", base).strip("_")
+    return base
 
 # ================================
 # Basic utilities
@@ -817,49 +835,120 @@ def capture_variant_payload(context, page, base_meta, variant_selection, seen_as
     pdata["asin"] = asin
     pdata["final_url"] = page.url
 
+# ---------- NEW: PRODUCT FAMILY GROUPING IN SCRAPER ----------
+    product_family = extract_product_family_from_url(pdata["source_product_url"]) \
+                 or extract_product_family_from_url(pdata["final_url"]) \
+                 or pdata["title"]
+
+    pdata["variant_group_name"] = product_family
+    pdata["variant_family_id"] = make_family_id("kind", product_family)
     results.append(pdata)
+def ensure_full_variant_root(page):
+    try:
+        first = page.query_selector(
+            "ul[role='radiogroup'] li:first-child button, ul.dimension-values-list li:first-child button"
+        )
+        if first:
+            first.click()
+            page.wait_for_timeout(1500)
+    except:
+        pass
+
+
+def reveal_all_swatches(page):
+    for _ in range(20):
+        try:
+            page.evaluate("""
+                const lists = document.querySelectorAll(
+                    'ul[role="radiogroup"], ul.dimension-values-list'
+                );
+                lists.forEach(c => c.scrollLeft = c.scrollWidth);
+            """)
+            page.wait_for_timeout(200)
+        except:
+            break
+
+
+def get_parent_data(page):
+    meta = page.evaluate("""
+        () => window.AmazonUIPageJS?.getState?.('twisterJsInitializeState') || null
+    """) or {}
+
+    return {
+        "parent_asin": meta.get("parentASIN"),
+        "variation_map": meta.get("asinVariationValues") or {}
+    }
 
 
 def collect_variants_for_product(context, page, base_meta):
+    ensure_full_variant_root(page)
+    reveal_all_swatches(page)
+
+    # 🔍 Extract backend metadata
+    pd = get_parent_data(page)
+    parent_asin = pd["parent_asin"]
+    backend_variants = set(pd["variation_map"].keys())
+
+    if parent_asin:
+        base_meta["parent_asin"] = parent_asin
+
+    if backend_variants:
+        print(f"📦 Backend variants detected: {len(backend_variants)}")
+
     swatch_groups = get_variant_swatches(page)
     results = []
     seen_asins = set()
     group_names = [g["name"] for g in swatch_groups]
-
-    if not group_names:
-        capture_variant_payload(context, page, base_meta, {}, seen_asins, results)
-        return results
 
     def recurse(idx, selection):
         if idx >= len(group_names):
             capture_variant_payload(context, page, base_meta, selection, seen_asins, results)
             return
 
-        current_groups = get_variant_swatches(page)
-        target_name = group_names[idx] if idx < len(group_names) else None
-        group = next((g for g in current_groups if g["name"] == target_name), None)
+        group = next((g for g in get_variant_swatches(page) if g["name"] == group_names[idx]), None)
         if not group:
-            capture_variant_payload(context, page, base_meta, selection, seen_asins, results)
             return
 
-        for option in group["options"]:
-            if not option.get("available"):
+        for opt in group["options"]:
+            if not opt.get("available"):
                 continue
-            if not click_variant(page, option["button"]):
-                continue
-            page.wait_for_timeout(int(SWATCH_CLICK_WAIT * 1000))
-            label = option.get("label") or f"{group['name']}-{len(selection)}"
-            selection[group["name"]] = label
-            recurse(idx + 1, selection)
+            if click_variant(page, opt["button"]):
+                page.wait_for_timeout(1200)
+                selection[group["name"]] = opt.get("label")
+                capture_variant_payload(context, page, base_meta, selection, seen_asins, results)
 
         selection.pop(group["name"], None)
 
-    recurse(0, {})
-
-    if not results:
+    # 🧠 UI-extracted variants
+    if group_names:
+        recurse(0, {})
+    else:
         capture_variant_payload(context, page, base_meta, {}, seen_asins, results)
 
-    return results
+    # 🚀 Backend-only variants
+    missing = backend_variants - seen_asins
+    if missing:
+        print(f"⚠️ Fetching missing variants: {len(missing)}")
+
+    for asin in missing:
+        try:
+            page.goto(f"https://www.amazon.com/dp/{asin}", wait_until="domcontentloaded", timeout=25000)
+            page.wait_for_load_state("networkidle")
+            capture_variant_payload(context, page, base_meta, {}, seen_asins, results)
+        except Exception:
+            continue
+
+    # 🧹 De-duplicate ASINs
+    final_results = []
+    seen = set()
+    for item in results:
+        a = item.get("asin")
+        if a and a not in seen:
+            seen.add(a)
+            final_results.append(item)
+
+    print(f"✔ Final unique variants: {len(final_results)}")
+    return final_results
 
 
 # ================================
@@ -1019,4 +1108,4 @@ def run_all_categories():
 
 
 if __name__ == "__main__":
-    run_all_categories()
+   run_all_categories()

@@ -1,0 +1,50 @@
+[
+  {
+    "product_url": "https://www.kindsnacks.com/products/thins/caramel-almond-sea-salt",
+    "amazon_link": {
+      "title": "Caramel Almond & Sea Salt",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/t8fiqjvhq8xkkvzdcyra.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/thins/chocolate-pumpkin-spice",
+    "amazon_link": {
+      "title": "Chocolate Pumpkin Spice",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/tmdl42rgf9qvlaeg3x7u.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/thins/peanut-butter-dark-chocolate",
+    "amazon_link": {
+      "title": "Peanut Butter Dark Chocolate",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/e88e8a9ff02dbe4d66263b47051e2409f739f580.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/thins/dark-chocolate-nuts-sea-salt",
+    "amazon_link": {
+      "title": "Dark Chocolate Nuts & Sea Salt",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/ftvimhsppkhweogp4zgw.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/thins/apple-caramel",
+    "amazon_link": {
+      "title": "Apple Caramel",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/cxvp1yac75m3kjlaumxn.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/thins/dark-chocolate-cherry-cashew",
+    "amazon_link": {
+      "title": "Dark Chocolate Cherry Cashew",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/lwhb2bhrt2jv7lwvwsxn.jpg",
+      "amazon": null
+    }
+  }
+]

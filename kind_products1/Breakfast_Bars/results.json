@@ -1,0 +1,66 @@
+[
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/caramel-peanut",
+    "amazon_link": {
+      "title": "Caramel Peanut",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/o7hsjhvbus5pxumzkqdl.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/blueberry-almond",
+    "amazon_link": {
+      "title": "Blueberry Almond",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/f2356e5f2e0cf0231e46b1317243060c1405cf38.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/honey-oat",
+    "amazon_link": {
+      "title": "Honey Oat",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/7d7c2bb8ee9f36758d7b6075e3fbea676355ecfe.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/apple-cinnamon-protein",
+    "amazon_link": {
+      "title": "Apple Cinnamon Protein",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/eykb31f5dcbvaosuwgbv.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/almond-butter",
+    "amazon_link": {
+      "title": "Almond Butter",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/e4d473154beb63cef401c959ae39e059beaab666.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/peanut-butter",
+    "amazon_link": {
+      "title": "Peanut Butter",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/c8a1f43003a77140526f0b3923486949750401a1.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/dark-chocolate-cocoa",
+    "amazon_link": {
+      "title": "Dark Chocolate Cocoa",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/3fdb5d818b7922370774ad74312855bfb4791042.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/breakfast-bars/peanut-butter-banana-dark-chocolate",
+    "amazon_link": {
+      "title": "Peanut Butter Banana Dark Chocolate",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/cc0eed2fdbf060b2acf41dd9c029a03a1e87a540.jpg",
+      "amazon": null
+    }
+  }
+]

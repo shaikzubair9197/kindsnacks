@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright, TimeoutError as PLTimeout
 
 # ---- CONFIG ----
 BASE_PRODUCTS_DIR = "products"
-OUTPUT_DIR = "all_products_3"
+OUTPUT_DIR = "all_products_8"
 HEADLESS = False
 CHICAGO_ZIP = "60601"
 NAV_TIMEOUT = 60000

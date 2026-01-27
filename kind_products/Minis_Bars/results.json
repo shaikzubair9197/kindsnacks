@@ -1,0 +1,50 @@
+[
+  {
+    "product_url": "https://www.kindsnacks.com/products/minis/peanut-butter-dark-chocolate",
+    "amazon_link": {
+      "title": "Peanut Butter Dark Chocolate",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/a356776f50c2967c18df5303865b51ce53d8283b.jpg",
+      "amazon": "https://redir.pricespider.com/redirect/?cid=62d6c4986d2448000d8beb1c&iid=b3d77e64-a945-4668-bf9e-6e2900fdea3c&v=2.13.15&pmid=149466893&price=6.48&stockStatus=1&widgetType=lightbox&t=11844&postalCode=60601&n=0&tidp=_ga&tid=GA1.1.445216473.1764066399&_=1764066932166"
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/minis/chocolate-hazelnut-butter-almonds-peanuts",
+    "amazon_link": {
+      "title": "Chocolate Hazelnut Butter with Almonds & Peanuts",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/yuasnjsogq7hgpzbpdgo.jpg",
+      "amazon": null
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/minis/dark-chocolate-nuts-and-sea-salt",
+    "amazon_link": {
+      "title": "Dark Chocolate Nuts and Sea Salt",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/d08a5f405217b8d09a204955556ec5faac5e1c47.jpg",
+      "amazon": "https://redir.pricespider.com/redirect/?cid=62d6c4986d2448000d8beb1c&iid=26eb6d60-4454-4e25-b3f7-f7f0d4dddd53&v=2.13.15&pmid=148845826&price=7.13&stockStatus=1&widgetType=lightbox&t=12268&postalCode=60601&n=0&tidp=_ga&tid=GA1.1.445216473.1764066399&_=1764066973384"
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/minis/dark-chocolate-cherry-cashew",
+    "amazon_link": {
+      "title": "Dark Chocolate Cherry Cashew",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/27618bfe489e18756c6eb906805bfa5cef2623c5.jpg",
+      "amazon": "https://redir.pricespider.com/redirect/?cid=62d6c4986d2448000d8beb1c&iid=04a6dcb2-08a4-44df-954f-d2fc23e07506&v=2.13.15&pmid=142071572&price=6.48&stockStatus=1&widgetType=lightbox&t=12381&postalCode=60601&n=0&tidp=_ga&tid=GA1.1.445216473.1764066399&_=1764066989903"
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/minis/caramel-almond-sea-salt",
+    "amazon_link": {
+      "title": "Caramel Almond & Sea Salt",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/4902b2279396c25d9411b119e8c1fa1a8870a185.jpg",
+      "amazon": "https://redir.pricespider.com/redirect/?cid=62d6c4986d2448000d8beb1c&iid=de695bb5-2d3a-4b95-ad7f-80f2c34762b5&v=2.13.15&pmid=148975402&price=6.48&stockStatus=1&widgetType=lightbox&t=12233&postalCode=60601&n=0&tidp=_ga&tid=GA1.1.445216473.1764066399&_=1764067006193"
+    }
+  },
+  {
+    "product_url": "https://www.kindsnacks.com/products/minis/dark-chocolate-cherry-cashew-and-dark-chocolate-nuts-sea-salt-variety-pack",
+    "amazon_link": {
+      "title": "Dark Chocolate Cherry Cashew and Dark Chocolate Nuts & Sea Salt Variety Pack",
+      "image": "/cdn-cgi/image/width=600,height=600,f=auto,quality=90/sites/g/files/fnmzdf5536/files/migrate-product-files/02d16225da11a4eb69f6b423f5f6c8bd66149846.png",
+      "amazon": null
+    }
+  }
+]
